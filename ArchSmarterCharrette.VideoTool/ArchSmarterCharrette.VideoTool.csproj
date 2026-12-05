@@ -15,8 +15,4 @@
     <OutputPath Condition="$(Configuration.StartsWith('Release'))">bin\Release</OutputPath>
   </PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Google.GenAI" Version="1.*" />
-  </ItemGroup>
-
 </Project>

@@ -5,8 +5,6 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using Google.GenAI;
-using Google.GenAI.Types;
 using ArchSmarterCharrette.VideoTool.Data;
 
 namespace ArchSmarterCharrette.VideoTool
@@ -49,7 +47,7 @@ namespace ArchSmarterCharrette.VideoTool
             int savedDuration = _settingsManager.GetVideoDuration();
             _selectedDuration = validDurations.Contains(savedDuration)
                 ? savedDuration
-                : validDurations.Last();
+                : OmniVideoClient.DefaultDurationSeconds;
 
             // Start with empty video gallery (populated as videos are generated)
             VideoGalleryItems = new ObservableCollection<VideoGalleryItem>();
@@ -69,6 +67,11 @@ namespace ArchSmarterCharrette.VideoTool
                 _statusColor = Brushes.Gray;
                 _canGenerate = false;
             }
+
+            // Swap the seeded dropdown for the live list in the background, so
+            // the window opens immediately and the models shown are ones the key
+            // can actually use. Fire-and-forget: a failure leaves the saved list.
+            _ = RefreshVideoModelsAsync();
         }
 
         // -- Video gallery --
@@ -221,6 +224,64 @@ namespace ArchSmarterCharrette.VideoTool
             }
         }
 
+        /// <summary>
+        /// Replaces the model dropdown with the video models the API key can
+        /// actually reach, queried from ListModels at startup.
+        ///
+        /// The dropdown is seeded synchronously from Charrette.json so the window
+        /// opens without waiting on the network; this then swaps in the live list.
+        /// Google retires model IDs on its own schedule, so a hardcoded ID can go
+        /// stale and fail at generation time with a 404 that names the model.
+        ///
+        /// Failures are non-fatal: the configured list stays in place, and the
+        /// status line says the list could not be refreshed.
+        /// </summary>
+        private async Task RefreshVideoModelsAsync(CancellationToken ct = default)
+        {
+            string apiKey = _settingsManager.GetGeminiApiKey();
+            if (string.IsNullOrWhiteSpace(apiKey))
+                return;
+
+            List<string> liveModels;
+            try
+            {
+                liveModels = await VideoModelCatalog.FetchVideoModelsAsync(apiKey, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            if (liveModels == null || liveModels.Count == 0)
+            {
+                // Either the lookup failed or the key has no video models at all.
+                // Leave the configured list alone and say so, rather than handing
+                // the user an empty dropdown.
+                StatusText = "Could not refresh the model list from the API — "
+                             + "showing saved models, which may be out of date.";
+                StatusColor = new SolidColorBrush(Color.FromRgb(0xC0, 0x80, 0x00));
+                return;
+            }
+
+            // ObservableCollection must be mutated on the UI thread.
+            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+            {
+                string previous = _selectedVideoModel;
+
+                VideoModels.Clear();
+                foreach (string model in liveModels)
+                    VideoModels.Add(model);
+
+                // Keep the user's choice if it survived; otherwise take the newest.
+                SelectedVideoModel = liveModels.Contains(previous)
+                    ? previous
+                    : liveModels[0];
+            });
+
+            // Cache for the next launch so the offline fallback stays current.
+            _settingsManager.SetAvailableVideoModels(liveModels);
+        }
+
         // -- Resolution --
 
         public ObservableCollection<string> Resolutions { get; }
@@ -255,21 +316,15 @@ namespace ArchSmarterCharrette.VideoTool
         }
 
         /// <summary>
-        /// Returns the valid resolutions for a given Veo model.
-        /// Veo 2.0 only supports 720p (resolution param not accepted by API).
-        /// Veo 3.0 supports 720p, 1080p.
-        /// Veo 3.1 supports 720p, 1080p, 4K.
+        /// Returns the valid resolutions for a given model.
+        ///
+        /// Gemini Omni accepts 360p, 720p, 1080p and 4k for video output —
+        /// confirmed against the Interactions API, which rejects anything else
+        /// with an explicit list of supported values.
         /// </summary>
         private static List<string> GetValidResolutions(string modelName)
         {
-            if (modelName != null && modelName.Contains("veo-2"))
-                return new List<string> { "720p" };
-
-            if (modelName != null && modelName.Contains("veo-3.0"))
-                return new List<string> { "720p", "1080p" };
-
-            // Veo 3.1 and newer
-            return new List<string> { "720p", "1080p", "4K" };
+            return new List<string>(OmniVideoClient.SupportedResolutions);
         }
 
         private void RefreshResolutionsForModel()
@@ -289,23 +344,22 @@ namespace ArchSmarterCharrette.VideoTool
         }
 
         /// <summary>
-        /// Returns the valid discrete duration values for a given Veo model.
-        /// Veo 2.0 uses {5, 6, 8}; all Veo 3.x/3.1.x models use {4, 6, 8}.
-        /// When resolution is 1080p or 4K, only 8 is valid (image-to-video constraint).
+        /// Returns the valid duration values, in seconds.
+        ///
+        /// Gemini Omni takes any whole second from 3 to 15 — unlike Veo, which
+        /// only accepted a few discrete lengths and pinned 1080p/4K to 8s. Both
+        /// bounds are enforced by the API, which rejects anything outside them.
         /// </summary>
         private static List<int> GetValidDurations(string modelName, string resolution)
         {
-            // 1080p or 4K with a source image requires duration = 8
-            if (string.Equals(resolution, "1080p", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(resolution, "4K", StringComparison.OrdinalIgnoreCase))
-                return new List<int> { 8 };
-
-            // Veo 2.0 models use 5, 6, 8
-            if (modelName != null && modelName.Contains("veo-2"))
-                return new List<int> { 5, 6, 8 };
-
-            // All Veo 3.x / 3.1.x models use 4, 6, 8
-            return new List<int> { 4, 6, 8 };
+            var durations = new List<int>();
+            for (int seconds = OmniVideoClient.MinDurationSeconds;
+                 seconds <= OmniVideoClient.MaxDurationSeconds;
+                 seconds++)
+            {
+                durations.Add(seconds);
+            }
+            return durations;
         }
 
         private void RefreshDurationsForModel()
@@ -317,11 +371,12 @@ namespace ArchSmarterCharrette.VideoTool
             foreach (int d in validDurations)
                 Durations.Add(d);
 
-            // Keep previous selection if still valid, otherwise pick the largest
+            // Keep previous selection if still valid, otherwise fall back to the
+            // standard length rather than the longest (and costliest) option.
             if (validDurations.Contains(previousSelection))
                 SelectedDuration = previousSelection;
             else
-                SelectedDuration = validDurations.Last();
+                SelectedDuration = OmniVideoClient.DefaultDurationSeconds;
         }
 
         // -- Generation state --
@@ -431,79 +486,43 @@ namespace ArchSmarterCharrette.VideoTool
             StatusColor = new SolidColorBrush(Color.FromRgb(0xA0, 0xA0, 0xA0));
             await Task.Delay(1500, ct);
 
-            // Create the GenAI client
+            // Submit to the Interactions API.
+            //
+            // Unlike the old Veo path there is nothing to poll: the call blocks
+            // until the clip is finished and hands back the MP4 bytes inline.
+            // Elapsed time is reported from a local timer so the window does not
+            // look frozen while that one request is in flight.
             StatusText = "Submitting video request...";
-            using var client = new Client(apiKey: apiKey);
 
-            var source = new GenerateVideosSource
+            var stopwatch = Stopwatch.StartNew();
+            using var ticker = new System.Threading.Timer(
+                _ => StatusText = $"Generating video... ({stopwatch.Elapsed.TotalSeconds:F0}s elapsed)",
+                null,
+                TimeSpan.FromSeconds(2),
+                TimeSpan.FromSeconds(2));
+
+            byte[] videoBytes;
+            try
             {
-                Prompt = prompt,
-                Image = new Google.GenAI.Types.Image
-                {
-                    ImageBytes = imageBytes,
-                    MimeType = mimeType
-                }
-            };
-
-            var config = new GenerateVideosConfig
+                videoBytes = await OmniVideoClient.GenerateAsync(
+                    apiKey: apiKey,
+                    model: SelectedVideoModel,
+                    prompt: prompt,
+                    imageBytes: imageBytes,
+                    imageMimeType: mimeType,
+                    resolution: SelectedResolution,
+                    durationSeconds: SelectedDuration,
+                    aspectRatio: "16:9",
+                    ct: ct);
+            }
+            finally
             {
-                NumberOfVideos = 1,
-                AspectRatio = "16:9",
-                DurationSeconds = SelectedDuration,
-                PersonGeneration = "allow_adult"
-            };
-
-            // Veo 2.0 does not accept the resolution parameter — only set it for Veo 3.x+
-            bool isVeo2 = SelectedVideoModel != null && SelectedVideoModel.Contains("veo-2");
-            if (!isVeo2 && !string.IsNullOrEmpty(SelectedResolution))
-                config.Resolution = SelectedResolution;
-
-            // Start the generation
-            GenerateVideosOperation operation = await client.Models.GenerateVideosAsync(
-                model: SelectedVideoModel,
-                source: source,
-                config: config,
-                cancellationToken: ct);
-
-            StatusText = $"Video is generating... this may take a few minutes.\nOperation: {operation.Name}";
-
-            // Poll for completion
-            int pollCount = 0;
-            int maxPolls = 60; // 10 minutes at 10-second intervals
-
-            while (pollCount < maxPolls)
-            {
-                ct.ThrowIfCancellationRequested();
-                await Task.Delay(10000, ct);
-                pollCount++;
-
-                operation = await client.Operations.GetAsync(operation, null, ct);
-
-                if (operation.Done == true)
-                    break;
-
-                StatusText = $"Generating video... ({pollCount * 10}s elapsed)";
+                ticker.Change(Timeout.Infinite, Timeout.Infinite);
+                stopwatch.Stop();
             }
 
-            if (operation.Done != true)
-            {
-                StatusText = "Video generation timed out after 10 minutes.";
-                StatusColor = Brushes.Red;
-                return;
-            }
-
-            // Check for result
-            GenerateVideosResponse response = operation.Response;
-            if (response?.GeneratedVideos == null || response.GeneratedVideos.Count == 0)
-            {
-                StatusText = "Video generation completed but no videos were returned.";
-                StatusColor = Brushes.Red;
-                return;
-            }
-
-            // Download the video
-            StatusText = "Downloading video...";
-            GeneratedVideo generatedVideo = response.GeneratedVideos[0];
+            // Write the video out
+            StatusText = "Saving video...";
 
             string outputFolder = _settingsManager.GetVideoOutputFolder();
             if (!Directory.Exists(outputFolder))
@@ -512,7 +531,7 @@ namespace ArchSmarterCharrette.VideoTool
             string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
             string outputPath = Path.Combine(outputFolder, $"ArchSmarterCharrette_Video_{timestamp}.mp4");
 
-            await client.Files.DownloadToFileAsync(generatedVideo, outputPath, cancellationToken: ct);
+            await System.IO.File.WriteAllBytesAsync(outputPath, videoBytes, ct);
 
             // Save a thumbnail of the source image alongside the video
             VideoGalleryItem.SaveThumbnail(outputPath, _renderedImagePath);

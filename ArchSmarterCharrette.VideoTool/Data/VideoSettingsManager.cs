@@ -217,6 +217,21 @@ namespace ArchSmarterCharrette.VideoTool.Data
             return models;
         }
 
+        /// <summary>
+        /// Caches the model list discovered from ListModels so the next launch
+        /// falls back to what the API actually offered, not to IDs baked in at
+        /// build time. Ignores an empty list: an offline run should not wipe the
+        /// fallback.
+        /// </summary>
+        public void SetAvailableVideoModels(List<string> models)
+        {
+            if (models == null || models.Count == 0)
+                return;
+
+            _settings.AvailableVideoModels = models;
+            SaveSettings();
+        }
+
         // -- Resolution --
 
         public List<string> GetAvailableVideoResolutions()
