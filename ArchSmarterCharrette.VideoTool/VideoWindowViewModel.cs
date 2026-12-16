@@ -379,6 +379,23 @@ namespace ArchSmarterCharrette.VideoTool
                 SelectedDuration = OmniVideoClient.DefaultDurationSeconds;
         }
 
+        // -- Version --
+
+        /// <summary>
+        /// Shown next to the window title, e.g. "v1.1". Read from the assembly
+        /// version so it can't drift from the build.
+        /// </summary>
+        public string VersionText { get; } = FormatVersion(typeof(VideoWindowViewModel).Assembly.GetName().Version);
+
+        private static string FormatVersion(Version version)
+        {
+            if (version == null)
+                return "";
+            return version.Build > 0
+                ? $"v{version.Major}.{version.Minor}.{version.Build}"
+                : $"v{version.Major}.{version.Minor}";
+        }
+
         // -- Generation state --
 
         private bool _isGenerating;

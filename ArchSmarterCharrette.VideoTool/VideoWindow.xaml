@@ -224,13 +224,20 @@
                 <RowDefinition Height="Auto" />   <!-- 6: Buttons -->
             </Grid.RowDefinitions>
 
-            <!-- Title -->
-            <TextBlock Grid.Row="0"
-                       Text="Charrette Video"
-                       FontSize="22"
-                       FontWeight="Bold"
-                       Foreground="{StaticResource HeadingColor}"
-                       Margin="0,0,0,10" />
+            <!-- Title + version -->
+            <StackPanel Grid.Row="0"
+                        Orientation="Horizontal"
+                        Margin="0,0,0,10">
+                <TextBlock Text="Charrette Video"
+                           FontSize="22"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource HeadingColor}" />
+                <TextBlock Text="{Binding VersionText, Mode=OneTime}"
+                           FontSize="12"
+                           Foreground="{StaticResource TextSecondary}"
+                           VerticalAlignment="Bottom"
+                           Margin="8,0,0,4" />
+            </StackPanel>
 
             <!-- Model dropdown + settings + gallery toggle -->
             <Grid Grid.Row="1" Margin="0,0,0,12">
