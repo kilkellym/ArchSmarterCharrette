@@ -197,6 +197,26 @@ pwsh ./Build-Release.ps1 -RevitVersions 25,26,27
 
 Passing `-BuildMsi` additionally invokes Advanced Installer against `Installer\ArchSmarterCharrette.aip`. That `.aip` is not in this repository; you'll need your own installer project (or just distribute the staged folders).
 
+### Publishing a release
+
+`release.ps1` runs the whole release: it checks the working copy, builds with `Build-Release.ps1`, builds and signs the installer with Advanced Installer, checks the signature, then tags the commit and publishes the GitHub Release with the `.msi` attached. It is set up for the maintainer's machine: the installer project path, the code signing token and the repository path are fixed in the script.
+
+1. Bump the version in `ArchSmarterCharrette/Properties/AssemblyInfo.cs` (`AssemblyVersion` and `AssemblyFileVersion`) and `<Version>` in `ArchSmarterCharrette.VideoTool/ArchSmarterCharrette.VideoTool.csproj`. They must match. `1.2.0.0` releases as tag `v1.2.0` with `ArchSmarter_Charrette_v1.2.0.msi`.
+2. Merge to `main`.
+3. Close Revit, plug in the signing token, and from an up-to-date `main` run:
+
+```powershell
+.\release.ps1
+```
+
+Options:
+
+- `-CheckOnly` runs the checks and says what would be released, without building anything.
+- `-SkipBuild` reuses the existing build, for retrying after a signing failure.
+- `-NoPublish` builds and signs the installer but doesn't tag or publish.
+
+If a release for the version already exists on GitHub (for example one created by hand), the script attaches the installer to it instead of creating a new one.
+
 ---
 
 ## How it works
