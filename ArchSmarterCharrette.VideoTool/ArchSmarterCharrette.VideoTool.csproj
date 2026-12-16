@@ -6,6 +6,7 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>ArchSmarterCharrette.VideoTool</RootNamespace>
     <AssemblyName>ArchSmarterCharrette.VideoTool</AssemblyName>
+    <Version>1.1</Version>
     <ApplicationIcon />
     <Nullable>disable</Nullable>
     <ImplicitUsings>true</ImplicitUsings>

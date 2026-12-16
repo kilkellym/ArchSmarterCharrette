@@ -22,6 +22,7 @@ namespace ArchSmarterCharrette.UI
             _settingsManager = new RenderSettingsManager();
 
             _apiKey = _settingsManager.GetGeminiApiKey();
+            _openAiApiKey = _settingsManager.GetOpenAiApiKey();
 
             AvailableModels = new ObservableCollection<string>(
                 _settingsManager.GetAvailableModels());
@@ -52,6 +53,21 @@ namespace ArchSmarterCharrette.UI
                 OnPropertyChanged();
                 if (!_suppressPersist)
                     _settingsManager.SetGeminiApiKey(value);
+            }
+        }
+
+        // -- OpenAI API Key --
+
+        private string _openAiApiKey;
+        public string OpenAiApiKey
+        {
+            get => _openAiApiKey;
+            set
+            {
+                _openAiApiKey = value;
+                OnPropertyChanged();
+                if (!_suppressPersist)
+                    _settingsManager.SetOpenAiApiKey(value);
             }
         }
 
@@ -146,6 +162,7 @@ namespace ArchSmarterCharrette.UI
                 _settingsManager.ReloadSettings();
 
                 ApiKey = _settingsManager.GetGeminiApiKey();
+                OpenAiApiKey = _settingsManager.GetOpenAiApiKey();
 
                 string savedModel = _settingsManager.GetModelName();
                 AvailableModels.Clear();

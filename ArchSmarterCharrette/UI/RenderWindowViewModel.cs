@@ -777,6 +777,23 @@ namespace ArchSmarterCharrette.UI
             }
         }
 
+        // -- Version --
+
+        /// <summary>
+        /// Shown next to the window title, e.g. "v1.1". Read from the assembly
+        /// version so it can't drift from the build.
+        /// </summary>
+        public string VersionText { get; } = FormatVersion(typeof(RenderWindowViewModel).Assembly.GetName().Version);
+
+        private static string FormatVersion(Version version)
+        {
+            if (version == null)
+                return "";
+            return version.Build > 0
+                ? $"v{version.Major}.{version.Minor}.{version.Build}"
+                : $"v{version.Major}.{version.Minor}";
+        }
+
         // -- Status display --
 
         private string _statusText;
@@ -811,7 +828,7 @@ namespace ArchSmarterCharrette.UI
 
         /// <summary>
         /// Builds the prompt text from the current UI selections,
-        /// exactly as it would be sent to the Gemini API.
+        /// exactly as it would be sent to the image API.
         /// </summary>
         public string GetPromptPreview()
         {
@@ -831,18 +848,19 @@ namespace ArchSmarterCharrette.UI
 
         public async Task RenderAsync()
         {
-            // Read API key from settings (configured in Settings window)
-            string apiKey = _settingsManager.GetGeminiApiKey();
+            // Read the API key for the selected model's provider (configured in Settings)
+            string provider = ImageProviders.ForModel(SelectedModel);
+            string apiKey = _settingsManager.GetApiKeyForModel(SelectedModel);
             if (string.IsNullOrWhiteSpace(apiKey))
             {
-                StatusText = "Please configure your API key in Settings.";
+                StatusText = $"Please configure your {provider} API key in Settings.";
                 StatusColor = Brushes.Red;
                 return;
             }
 
             CanRender = false;
             IsRendering = true;
-            StatusText = "Sending image to Gemini... this may take a minute.";
+            StatusText = $"Sending image to {provider}... this may take a minute.";
             StatusColor = new System.Windows.Media.SolidColorBrush(
                 System.Windows.Media.Color.FromRgb(0x6E, 0xB3, 0xEB));
 
@@ -863,10 +881,7 @@ namespace ArchSmarterCharrette.UI
                 };
                 string prompt = PromptBuilder.Build(selectedPhrases, CustomDirections);
 
-                // Call the Gemini API
-                string modelName = SelectedModel;
-                string apiEndpoint = _settingsManager.GetApiEndpoint();
-                var client = new GeminiClient(apiKey, modelName, apiEndpoint);
+                IImageClient client = CreateImageClient(SelectedModel, apiKey);
                 byte[] renderedBytes = await client.RenderAsync(
                     imageBytes, "image/png", prompt, SelectedImageSize, SelectedAspectRatio);
 
@@ -888,11 +903,11 @@ namespace ArchSmarterCharrette.UI
                 // Open the rendered image in the default viewer
                 Process.Start(new ProcessStartInfo(outputPath) { UseShellExecute = true });
             }
-            catch (GeminiException ex)
+            catch (ImageApiException ex)
             {
-                StatusText = $"Gemini error: {ex.Message}";
+                StatusText = $"{provider} error: {ex.Message}";
                 StatusColor = Brushes.Red;
-                Debug.WriteLine($"Gemini response: {ex.ResponseJson}");
+                Debug.WriteLine($"{provider} response: {ex.ResponseJson}");
             }
             catch (Exception ex)
             {
@@ -910,22 +925,23 @@ namespace ArchSmarterCharrette.UI
         // -- Touch Up --
 
         /// <summary>
-        /// Sends an existing rendered image back to Gemini with a targeted edit prompt.
+        /// Sends an existing rendered image back to the selected model's provider with a targeted edit prompt.
         /// The system prompt constrains the model to only change what the user asked for.
         /// </summary>
         public async Task TouchUpAsync(string sourceImagePath, string userPrompt)
         {
-            string apiKey = _settingsManager.GetGeminiApiKey();
+            string provider = ImageProviders.ForModel(SelectedModel);
+            string apiKey = _settingsManager.GetApiKeyForModel(SelectedModel);
             if (string.IsNullOrWhiteSpace(apiKey))
             {
-                StatusText = "Please configure your API key in Settings.";
+                StatusText = $"Please configure your {provider} API key in Settings.";
                 StatusColor = Brushes.Red;
                 return;
             }
 
             CanRender = false;
             IsRendering = true;
-            StatusText = "Sending touch-up request to Gemini...";
+            StatusText = $"Sending touch-up request to {provider}...";
             StatusColor = new System.Windows.Media.SolidColorBrush(
                 System.Windows.Media.Color.FromRgb(0x6E, 0xB3, 0xEB));
 
@@ -933,7 +949,7 @@ namespace ArchSmarterCharrette.UI
             {
                 byte[] imageBytes = File.ReadAllBytes(sourceImagePath);
 
-                // Build a constrained prompt that tells Gemini to only change what the user specified
+                // Build a constrained prompt that tells the model to only change what the user specified
                 string prompt =
                     "You are an architectural image editor. " +
                     "The user wants to make a specific change to this rendered image. " +
@@ -943,13 +959,11 @@ namespace ArchSmarterCharrette.UI
                     "Do not add or remove elements unless the user explicitly asks.\n\n" +
                     $"Requested change: {userPrompt}";
 
-                string modelName = SelectedModel;
-                string apiEndpoint = _settingsManager.GetApiEndpoint();
-                var client = new GeminiClient(apiKey, modelName, apiEndpoint);
+                IImageClient client = CreateImageClient(SelectedModel, apiKey);
 
                 // Use same image size as current setting; aspect ratio matches original
                 byte[] resultBytes = await client.RenderAsync(
-                    imageBytes, "image/png", prompt, SelectedImageSize, "");
+                    imageBytes, "image/png", prompt, SelectedImageSize, "", isEdit: true);
 
                 // Save the touched-up image
                 string outputPath = GetOutputPath("TouchUp");
@@ -969,11 +983,11 @@ namespace ArchSmarterCharrette.UI
                 // Open in default viewer
                 Process.Start(new ProcessStartInfo(outputPath) { UseShellExecute = true });
             }
-            catch (GeminiException ex)
+            catch (ImageApiException ex)
             {
-                StatusText = $"Gemini error: {ex.Message}";
+                StatusText = $"{provider} error: {ex.Message}";
                 StatusColor = Brushes.Red;
-                Debug.WriteLine($"Gemini response: {ex.ResponseJson}");
+                Debug.WriteLine($"{provider} response: {ex.ResponseJson}");
             }
             catch (Exception ex)
             {
@@ -986,6 +1000,21 @@ namespace ArchSmarterCharrette.UI
                 CanRender = true;
                 IsRendering = false;
             }
+        }
+
+        /// <summary>
+        /// Picks the image client for the provider that serves the given model.
+        /// </summary>
+        private IImageClient CreateImageClient(string modelName, string apiKey)
+        {
+            if (ImageProviders.IsOpenAi(modelName))
+            {
+                return new OpenAiImageClient(apiKey, modelName,
+                    _settingsManager.GetOpenAiImageModel(),
+                    _settingsManager.GetOpenAiImageQuality());
+            }
+
+            return new GeminiClient(apiKey, modelName, _settingsManager.GetApiEndpoint());
         }
 
         /// <summary>

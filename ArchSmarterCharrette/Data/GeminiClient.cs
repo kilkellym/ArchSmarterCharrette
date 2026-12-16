@@ -11,7 +11,7 @@ namespace ArchSmarterCharrette.Data
     /// Sends the exported view as a base64-encoded image plus the assembled text prompt.
     /// Returns the generated image bytes, or throws on failure.
     /// </summary>
-    public class GeminiClient
+    public class GeminiClient : IImageClient
     {
         private static readonly HttpClient Http = new HttpClient();
 
@@ -36,8 +36,9 @@ namespace ArchSmarterCharrette.Data
         /// <param name="imageSize">Image size (e.g. "1K", "2K"). Empty string omits the parameter.</param>
         /// <param name="aspectRatio">Aspect ratio (e.g. "16:9"). Empty string omits the parameter.</param>
         public async Task<byte[]> RenderAsync(byte[] imageBytes, string mimeType, string prompt,
-            string imageSize = "", string aspectRatio = "")
+            string imageSize = "", string aspectRatio = "", bool isEdit = false)
         {
+            // Gemini needs no separate edit mode: the prompt carries the intent.
             string url = $"https://generativelanguage.googleapis.com/{_apiEndpoint}/models/{_modelName}:generateContent?key={_apiKey}";
 
             string base64Image = Convert.ToBase64String(imageBytes);
@@ -165,14 +166,11 @@ namespace ArchSmarterCharrette.Data
     /// Represents an error from the Gemini API or response parsing.
     /// Carries the raw JSON response for diagnostic display.
     /// </summary>
-    public class GeminiException : Exception
+    public class GeminiException : ImageApiException
     {
-        public string ResponseJson { get; }
-
         public GeminiException(string message, string responseJson)
-            : base(message)
+            : base(message, responseJson)
         {
-            ResponseJson = responseJson;
         }
     }
 }

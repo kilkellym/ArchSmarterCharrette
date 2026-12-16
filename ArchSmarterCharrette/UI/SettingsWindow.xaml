@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Charrette Settings"
         Width="520"
-        Height="520"
+        Height="590"
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize"
         Background="#1E1E1E">
@@ -200,17 +200,20 @@
                     <RowDefinition Height="Auto" />  <!-- 0: API Key label -->
                     <RowDefinition Height="Auto" />  <!-- 1: API Key input -->
                     <RowDefinition Height="12" />    <!-- 2: spacer -->
-                    <RowDefinition Height="Auto" />  <!-- 3: Model label -->
-                    <RowDefinition Height="Auto" />  <!-- 4: Model combo -->
-                    <RowDefinition Height="16" />    <!-- 5: spacer -->
-                    <RowDefinition Height="Auto" />  <!-- 6: Save Location label -->
-                    <RowDefinition Height="Auto" />  <!-- 7: Save Location input + Browse -->
+                    <RowDefinition Height="Auto" />  <!-- 3: OpenAI Key label -->
+                    <RowDefinition Height="Auto" />  <!-- 4: OpenAI Key input -->
+                    <RowDefinition Height="12" />    <!-- 5: spacer -->
+                    <RowDefinition Height="Auto" />  <!-- 6: Model label -->
+                    <RowDefinition Height="Auto" />  <!-- 7: Model combo -->
                     <RowDefinition Height="16" />    <!-- 8: spacer -->
-                    <RowDefinition Height="Auto" />  <!-- 9: Library Folder label -->
-                    <RowDefinition Height="Auto" />  <!-- 10: Library Folder input -->
-                    <RowDefinition Height="8" />     <!-- 11: spacer -->
-                    <RowDefinition Height="Auto" />  <!-- 12: Library File label -->
-                    <RowDefinition Height="Auto" />  <!-- 13: Library File combo + Edit -->
+                    <RowDefinition Height="Auto" />  <!-- 9: Save Location label -->
+                    <RowDefinition Height="Auto" />  <!-- 10: Save Location input + Browse -->
+                    <RowDefinition Height="16" />    <!-- 11: spacer -->
+                    <RowDefinition Height="Auto" />  <!-- 12: Library Folder label -->
+                    <RowDefinition Height="Auto" />  <!-- 13: Library Folder input -->
+                    <RowDefinition Height="8" />     <!-- 14: spacer -->
+                    <RowDefinition Height="Auto" />  <!-- 15: Library File label -->
+                    <RowDefinition Height="Auto" />  <!-- 16: Library File combo + Edit -->
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0" Text="Google API Key"
@@ -248,9 +251,42 @@
                             Click="BtnToggleApiKey_Click" />
                 </Grid>
 
-                <TextBlock Grid.Row="3" Text="Model"
+                <TextBlock Grid.Row="3" Text="OpenAI API Key"
                            Style="{StaticResource LabelStyle}" />
                 <Grid Grid.Row="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="8" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <PasswordBox x:Name="OpenAiApiKeyPasswordBox"
+                                 Grid.Column="0"
+                                 MinHeight="30"
+                                 Padding="8,2"
+                                 VerticalContentAlignment="Center"
+                                 Background="{StaticResource InputBg}"
+                                 Foreground="{StaticResource TextPrimary}"
+                                 BorderBrush="{StaticResource InputBorder}"
+                                 BorderThickness="1"
+                                 FontSize="12"
+                                 PasswordChanged="OpenAiApiKeyPasswordBox_PasswordChanged" />
+                    <TextBox x:Name="OpenAiApiKeyTextBox"
+                             Grid.Column="0"
+                             Visibility="Collapsed"
+                             Style="{StaticResource DarkTextBox}"
+                             TextChanged="OpenAiApiKeyTextBox_TextChanged" />
+                    <Button Grid.Column="2"
+                            x:Name="BtnToggleOpenAiApiKey"
+                            Content="Show"
+                            Width="85"
+                            Height="32"
+                            Style="{StaticResource SecondaryButton}"
+                            Click="BtnToggleOpenAiApiKey_Click" />
+                </Grid>
+
+                <TextBlock Grid.Row="6" Text="Model"
+                           Style="{StaticResource LabelStyle}" />
+                <Grid Grid.Row="7">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="8" />
@@ -270,9 +306,9 @@
                 </Grid>
 
                 <!-- Output folder -->
-                <TextBlock Grid.Row="6" Text="Image Save Location"
+                <TextBlock Grid.Row="9" Text="Image Save Location"
                            Style="{StaticResource LabelStyle}" />
-                <Grid Grid.Row="7">
+                <Grid Grid.Row="10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="8" />
@@ -290,9 +326,9 @@
                 </Grid>
 
                 <!-- Prompt Library section -->
-                <TextBlock Grid.Row="9" Text="Prompt Library Folder"
+                <TextBlock Grid.Row="12" Text="Prompt Library Folder"
                            Style="{StaticResource LabelStyle}" />
-                <Grid Grid.Row="10">
+                <Grid Grid.Row="13">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="8" />
@@ -309,9 +345,9 @@
                             Click="BtnBrowsePromptLibraryFolder_Click" />
                 </Grid>
 
-                <TextBlock Grid.Row="12" Text="Prompt Library File"
+                <TextBlock Grid.Row="15" Text="Prompt Library File"
                            Style="{StaticResource LabelStyle}" />
-                <Grid Grid.Row="13">
+                <Grid Grid.Row="16">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="8" />

@@ -14,8 +14,17 @@ namespace ArchSmarterCharrette.Data
         {
             "gemini-2.5-flash-image",
             "gemini-3.1-flash-image",
-            "gemini-3-pro-image"
+            "gemini-3-pro-image",
+            "gpt-6.3-astra"
         };
+
+        // -- OpenAI --
+        // Models whose ID starts with "gpt-" are sent to OpenAI (see ImageProviders).
+        public string OpenAiApiKey { get; set; } = "";
+        // The GPT Image model the image_generation tool runs. Empty lets OpenAI pick.
+        public string OpenAiImageModel { get; set; } = "gpt-image-2.5-sunburst";
+        // low, medium, high, xhigh, max or auto. Empty omits it.
+        public string OpenAiImageQuality { get; set; } = "high";
         public string ImageSize { get; set; } = "1K";
         public List<string> AvailableImageSizes { get; set; } = new List<string>
         {
