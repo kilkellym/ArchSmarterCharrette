@@ -27,6 +27,8 @@
     	<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
 	<EnableNETAnalyzers>true</EnableNETAnalyzers>
 	<DefineConstants>$(DefineConstants);REVIT2026</DefineConstants>
+	<!-- Revit 2026.5 moved to .NET 10. Stay on 2026.4, the last .NET 8 API, to match net8.0-windows. -->
+	<RevitApiPackageVersion>2026.4.*</RevitApiPackageVersion>
 </PropertyGroup>
 <PropertyGroup Condition="$(Configuration.Contains('R27'))">
 	<RevitVersion>2027</RevitVersion>
@@ -48,6 +50,8 @@
 </PropertyGroup>
 
 <PropertyGroup>
+	<!-- Latest API package for the Revit year, unless a configuration above pins it. -->
+	<RevitApiPackageVersion Condition="'$(RevitApiPackageVersion)' == ''">$(RevitVersion).*</RevitApiPackageVersion>
 	<Version>$(RevitVersion)</Version>
     	<StartAction>Program</StartAction>
     	<StartProgram>$(ProgramW6432)\Autodesk\Revit $(RevitVersion)\Revit.exe</StartProgram>
@@ -78,7 +82,7 @@
 </ItemGroup>
 	
 <ItemGroup>
-  	<PackageReference Include="Revit_All_Main_Versions_API_x64" Version="$(RevitVersion).*" IncludeAssets="build; compile" PrivateAssets="All" />
+  	<PackageReference Include="Revit_All_Main_Versions_API_x64" Version="$(RevitApiPackageVersion)" IncludeAssets="build; compile" PrivateAssets="All" />
 </ItemGroup>
 	
 <PropertyGroup>
