@@ -21,6 +21,7 @@ namespace ArchSmarterCharrette.UI
 
             // PasswordBox can't be data-bound, so set it from the ViewModel
             ApiKeyPasswordBox.Password = _viewModel.ApiKey;
+            OpenAiApiKeyPasswordBox.Password = _viewModel.OpenAiApiKey;
 
             Activated += SettingsWindow_Activated;
         }
@@ -36,6 +37,8 @@ namespace ArchSmarterCharrette.UI
             _suppressApiKeySync = true;
             ApiKeyPasswordBox.Password = _viewModel.ApiKey;
             ApiKeyTextBox.Text = _viewModel.ApiKey;
+            OpenAiApiKeyPasswordBox.Password = _viewModel.OpenAiApiKey;
+            OpenAiApiKeyTextBox.Text = _viewModel.OpenAiApiKey;
             _suppressApiKeySync = false;
         }
 
@@ -72,6 +75,42 @@ namespace ArchSmarterCharrette.UI
                 ApiKeyTextBox.Visibility = System.Windows.Visibility.Collapsed;
                 ApiKeyPasswordBox.Visibility = System.Windows.Visibility.Visible;
                 BtnToggleApiKey.Content = "Show";
+            }
+
+            _suppressApiKeySync = false;
+        }
+
+        // -- OpenAI API Key show/hide toggle --
+
+        private void OpenAiApiKeyPasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
+        {
+            if (_suppressApiKeySync) return;
+            _viewModel.OpenAiApiKey = OpenAiApiKeyPasswordBox.Password;
+        }
+
+        private void OpenAiApiKeyTextBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (_suppressApiKeySync) return;
+            _viewModel.OpenAiApiKey = OpenAiApiKeyTextBox.Text;
+        }
+
+        private void BtnToggleOpenAiApiKey_Click(object sender, RoutedEventArgs e)
+        {
+            _suppressApiKeySync = true;
+
+            if (OpenAiApiKeyPasswordBox.Visibility == System.Windows.Visibility.Visible)
+            {
+                OpenAiApiKeyTextBox.Text = OpenAiApiKeyPasswordBox.Password;
+                OpenAiApiKeyPasswordBox.Visibility = System.Windows.Visibility.Collapsed;
+                OpenAiApiKeyTextBox.Visibility = System.Windows.Visibility.Visible;
+                BtnToggleOpenAiApiKey.Content = "Hide";
+            }
+            else
+            {
+                OpenAiApiKeyPasswordBox.Password = OpenAiApiKeyTextBox.Text;
+                OpenAiApiKeyTextBox.Visibility = System.Windows.Visibility.Collapsed;
+                OpenAiApiKeyPasswordBox.Visibility = System.Windows.Visibility.Visible;
+                BtnToggleOpenAiApiKey.Content = "Show";
             }
 
             _suppressApiKeySync = false;

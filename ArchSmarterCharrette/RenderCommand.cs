@@ -53,7 +53,7 @@ namespace ArchSmarterCharrette
                 Properties.Resources.Render_16,
                 Properties.Resources.RenderDark_32,
                 Properties.Resources.RenderDark_16,
-                "Export the active view and render it with AI using Google Gemini");
+                "Export the active view and render it with AI using Google Gemini or OpenAI");
 
             return myButtonData.Data;
         }

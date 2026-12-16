@@ -24,7 +24,7 @@
                    Margin="0,0,0,4" />
 
         <TextBlock Grid.Row="1"
-                   Text="This is the exact text that will be sent to the Gemini API alongside your exported view image."
+                   Text="This is the exact text that will be sent to the image API alongside your exported view image."
                    FontSize="11"
                    Foreground="#707070"
                    TextWrapping="Wrap"

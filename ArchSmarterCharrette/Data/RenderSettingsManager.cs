@@ -193,6 +193,35 @@ namespace ArchSmarterCharrette.Data
             SaveSettings();
         }
 
+        public string GetOpenAiApiKey()
+        {
+            return _settings.OpenAiApiKey ?? "";
+        }
+
+        public void SetOpenAiApiKey(string apiKey)
+        {
+            _settings.OpenAiApiKey = apiKey ?? "";
+            SaveSettings();
+        }
+
+        public string GetOpenAiImageModel()
+        {
+            return _settings.OpenAiImageModel ?? "";
+        }
+
+        public string GetOpenAiImageQuality()
+        {
+            return _settings.OpenAiImageQuality ?? "";
+        }
+
+        /// <summary>
+        /// Returns the API key for the provider that serves the given model.
+        /// </summary>
+        public string GetApiKeyForModel(string modelName)
+        {
+            return ImageProviders.IsOpenAi(modelName) ? GetOpenAiApiKey() : GetGeminiApiKey();
+        }
+
         public string GetApiEndpoint()
         {
             return _settings.ApiEndpoint ?? new RenderSettings().ApiEndpoint;
@@ -210,6 +239,14 @@ namespace ArchSmarterCharrette.Data
             if (models == null || models.Count == 0)
             {
                 return new RenderSettings().AvailableModels;
+            }
+
+            // Settings files written before OpenAI support list no OpenAI models.
+            // Offer the defaults in the dropdown without rewriting the file.
+            if (!models.Any(ImageProviders.IsOpenAi))
+            {
+                models = new List<string>(models);
+                models.AddRange(new RenderSettings().AvailableModels.Where(ImageProviders.IsOpenAi));
             }
             return models;
         }
