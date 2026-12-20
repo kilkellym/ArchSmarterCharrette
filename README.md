@@ -116,7 +116,7 @@ At 1080p or 4K with a source image, only 8 seconds is valid. Aspect ratio is fix
 | Setting | Notes |
 |---|---|
 | Gemini API key | Shared by both the render and video sides. Show/hide toggle. |
-| Model | `gemini-2.5-flash-image`, `gemini-3.1-flash-image`, or `gemini-3-pro-image` |
+| Model | `gemini-2.5-flash-image` (Nano Banana), `gemini-3.1-flash-image` (Nano Banana 2), `gemini-3.1-flash-lite-image` (Nano Banana 2 Lite), `gemini-nano-banana-2.1`, `gemini-3-pro-image` (Nano Banana Pro), or `gemini-nano-banana-3` |
 | Output folder | Defaults to `%UserProfile%\Pictures\Charrette` |
 | Prompt library folder / file | The active library, plus an **Edit** button that opens the JSON in your default editor |
 

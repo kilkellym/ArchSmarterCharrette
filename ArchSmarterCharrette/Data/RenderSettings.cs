@@ -15,6 +15,9 @@ namespace ArchSmarterCharrette.Data
             "gemini-2.5-flash-image",
             "gemini-3.1-flash-image",
             "gemini-3-pro-image",
+            "gemini-3.1-flash-lite-image",
+            "gemini-nano-banana-2.1",
+            "gemini-nano-banana-3",
             "gpt-6.3-astra"
         };
 
