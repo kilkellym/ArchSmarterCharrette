@@ -241,12 +241,16 @@ namespace ArchSmarterCharrette.Data
                 return new RenderSettings().AvailableModels;
             }
 
-            // Settings files written before OpenAI support list no OpenAI models.
-            // Offer the defaults in the dropdown without rewriting the file.
-            if (!models.Any(ImageProviders.IsOpenAi))
+            // Settings files written by older versions don't list models added
+            // since (OpenAI, newer Nano Banana releases). Offer the missing
+            // defaults in the dropdown without rewriting the file.
+            var missing = new RenderSettings().AvailableModels
+                .Where(m => !models.Contains(m, StringComparer.OrdinalIgnoreCase))
+                .ToList();
+            if (missing.Count > 0)
             {
                 models = new List<string>(models);
-                models.AddRange(new RenderSettings().AvailableModels.Where(ImageProviders.IsOpenAi));
+                models.AddRange(missing);
             }
             return models;
         }
